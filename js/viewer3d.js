@@ -1,8 +1,3 @@
-/* ============================================================
-   viewer3d.js — Visualisation 3D du tapis (Three.js)
-   Le tapis tombe sur le sol, puis de petites voitures
-   roulent le long de vos vraies routes.
-   ============================================================ */
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
@@ -31,7 +26,6 @@
   scene.fog = new THREE.Fog(BG, 7, 20);
   var camera = new THREE.PerspectiveCamera(38, 1, 0.05, 60);
 
-  /* ---------- Lumières ---------- */
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d2c6, 0.8));
   var sun = new THREE.DirectionalLight(0xffffff, 0.7);
   sun.position.set(2.6, 4.2, 2.2);
@@ -41,7 +35,6 @@
   sun.shadow.bias = -0.0005;
   scene.add(sun);
 
-  /* ---------- Sol en parquet ---------- */
   function parquetTexture() {
     var c = document.createElement('canvas'); c.width = c.height = 1024;
     var x = c.getContext('2d'), rh = 128, rows = 8;
@@ -70,7 +63,6 @@
   var floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: parquetTexture(), roughness: 0.85, metalness: 0 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
-  /* ---------- Ombre douce sous le tapis ---------- */
   var shadowTex = (function () {
     var c = document.createElement('canvas'); c.width = c.height = 256;
     var x = c.getContext('2d');
@@ -81,7 +73,6 @@
   var shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0, depthWrite: false }));
   shadowMesh.rotation.x = -Math.PI / 2; shadowMesh.position.y = 0.002; scene.add(shadowMesh);
 
-  /* ---------- Tapis ---------- */
   var matGroup = new THREE.Group(); scene.add(matGroup);
   var texture = null, matMesh = null, dims = null;
   var T = 0.012;
@@ -101,7 +92,6 @@
     buildCars();
   }
 
-  /* ---------- Petites voitures ---------- */
   var cars = [], carsGroup = new THREE.Group(); scene.add(carsGroup);
   var rawPaths = null;
   var CAR_COLORS = [0xE04A3A, 0x2F72CC, 0xF2B01E, 0x5DA62E];
@@ -127,12 +117,11 @@
     while (carsGroup.children.length) carsGroup.remove(carsGroup.children[0]);
     cars = [];
     var u = dims.w / 1.5, paths = (rawPaths && rawPaths.length) ? rawPaths : null;
-    if (!paths) { // chemin de secours : un grand rectangle
+    if (!paths) {
       paths = [[[.12, .15], [.88, .15], [.88, .85], [.12, .85], [.12, .15]]];
     }
     paths.slice(0, 3).forEach(function (raw, idx) {
       var pts = raw.map(function (p) { return new THREE.Vector3((p[0] - 0.5) * dims.w, T, (p[1] - 0.5) * dims.h); });
-      // lissage
       var sm = pts.map(function (p, i) {
         var a = new THREE.Vector3(), n = 0;
         for (var k = -3; k <= 3; k++) { var q = pts[i + k]; if (q) { a.add(q); n++; } }
@@ -170,7 +159,6 @@
     });
   }
 
-  /* ---------- Caméra : orbite maison ---------- */
   var cam = { theta: 0.6, phi: 1.0, r: 3, ty: 0 };
   var goal = null, auto = true, lastTouch = -10, userMoved = false;
 
@@ -194,7 +182,6 @@
     var to = views[name]();
     if (MR.reduced()) { Object.assign(cam, to); applyCam(); return; }
     var from = { theta: cam.theta, phi: cam.phi, r: cam.r };
-    // tourne par le chemin le plus court
     var dth = ((to.theta - from.theta + Math.PI * 3) % (Math.PI * 2)) - Math.PI; to.theta = from.theta + dth;
     goal = { from: from, to: to, t0: performance.now(), ms: ms || 1300 };
     document.querySelectorAll('[data-view]').forEach(function (b) { b.classList.toggle('on', b.dataset.view === name); });
@@ -208,7 +195,6 @@
     if (t >= 1) goal = null;
   }
 
-  // souris et doigts
   var pts = {}, lastD = 0;
   canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY }; goal = null; lastTouch = performance.now() / 1000; hideHint(); });
   canvas.addEventListener('pointermove', function (e) {
@@ -234,7 +220,6 @@
   function hideHint() { $('#hint').classList.add('hide'); }
   setTimeout(hideHint, 9000);
 
-  /* ---------- Interface ---------- */
   document.querySelectorAll('[data-view]').forEach(function (b) { b.addEventListener('click', function () { goTo(b.dataset.view); lastTouch = performance.now() / 1000 + 4; }); });
   function markSize() { document.querySelectorAll('[data-size]').forEach(function (b) { b.classList.toggle('on', b.dataset.size === MR.state.size); }); }
   document.querySelectorAll('[data-size]').forEach(function (b) {
@@ -253,7 +238,6 @@
   });
   var popStart = 0;
 
-  /* ---------- Taille et boucle ---------- */
   function resize() {
     var w = stage.clientWidth, h = stage.clientHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -276,7 +260,6 @@
     var time = (now - t0) / 1000, dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (!texture) return;
 
-    // chute du tapis
     var k = MR.reduced() ? 1 : Math.min(1, time / 1.5);
     var fall = 1 - bounce(k);
     matGroup.position.y = fall * 1.3;
@@ -294,7 +277,6 @@
     renderer.render(scene, camera);
   }
 
-  /* ---------- Démarrage ---------- */
   markSize();
   MR.ensureMat(function (p, txt) { $('#loaderTxt').textContent = txt; }).then(function (m) {
     rawPaths = m.paths;

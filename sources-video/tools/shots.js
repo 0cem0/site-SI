@@ -1,4 +1,3 @@
-// Images de contrôle : node tools/shots.js 2 8 14 ...  (écrit out/shots/t_XX.XX.jpg)
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 const CHROME = require('fs').existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
 const path = require('path');

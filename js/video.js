@@ -1,8 +1,3 @@
-/* ============================================================
-   video.js — Lecteur de la vidéo de présentation (page d'accueil)
-   Lecture/pause, barre de progression, son, plein écran, chapitres,
-   écran de fin, pause automatique quand on quitte la section.
-   ============================================================ */
 (function () {
   'use strict';
   var player = document.getElementById('player'), vid = document.getElementById('vid');
@@ -14,7 +9,6 @@
   var chBtns = [].slice.call(document.querySelectorAll('#chapters .chapter'));
   var DUR = 49, started = false, idleT = 0, raf = 0, dragging = false, ignoreUntil = 0, lastSec = -1;
 
-  // JavaScript actif : on remplace les commandes natives par les nôtres
   vid.controls = false;
   vid.removeAttribute('controls');
 
@@ -23,18 +17,16 @@
   function dur() { return isFinite(vid.duration) && vid.duration > 1 ? vid.duration : DUR; }
   function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
 
-  /* ---- repères de chapitres sur la barre ---- */
   var chapters = chBtns.map(function (b) { return { t: parseFloat(b.getAttribute('data-t')), btn: b }; });
   chapters.forEach(function (c) {
     var i = document.createElement('i'); i.className = 'tick'; i.style.left = (c.t / DUR * 100) + '%';
     seek.insertBefore(i, knob);
   });
 
-  /* ---- lecture ---- */
   function play() {
     if (vid.ended) vid.currentTime = 0;
     var p = vid.play();
-    if (p && p.catch) p.catch(function () { /* lecture refusée par le navigateur */ });
+    if (p && p.catch) p.catch(function () {  });
   }
   function toggle() { if (vid.paused || vid.ended) play(); else vid.pause(); }
   function seekTo(t, andPlay) {
@@ -43,7 +35,6 @@
     if (andPlay && vid.paused) play();
   }
 
-  /* ---- affichage ---- */
   function update(force) {
     var d = dur(), t = vid.currentTime || 0, p = clamp(t / d, 0, 1);
     fill.style.transform = 'scaleX(' + p + ')';
@@ -71,7 +62,6 @@
     try { if (vid.buffered.length) buf.style.transform = 'scaleX(' + clamp(vid.buffered.end(vid.buffered.length - 1) / dur(), 0, 1) + ')'; } catch (e) { }
   }
 
-  /* ---- état du lecteur ---- */
   function wake() {
     player.classList.remove('idle');
     clearTimeout(idleT);
@@ -99,12 +89,10 @@
     muteB.setAttribute('aria-pressed', vid.muted ? 'true' : 'false');
     muteB.setAttribute('aria-label', vid.muted ? 'Activer le son' : 'Couper le son');
   });
-  // si aucune source ne peut être lue, on propose le téléchargement
   var srcs = vid.querySelectorAll('source');
   if (srcs.length) srcs[srcs.length - 1].addEventListener('error', function () { player.classList.add('error'); });
   vid.addEventListener('error', function () { if (!vid.currentSrc) player.classList.add('error'); });
 
-  /* ---- boutons ---- */
   bigPlay.addEventListener('click', function () { toggle(); });
   pp.addEventListener('click', function () { toggle(); });
   vid.addEventListener('click', function () { toggle(); });
@@ -115,7 +103,7 @@
     if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
     if (player.requestFullscreen) player.requestFullscreen();
     else if (player.webkitRequestFullscreen) player.webkitRequestFullscreen();
-    else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();   // iPhone
+    else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
   }
   var canFs = document.fullscreenEnabled || document.webkitFullscreenEnabled || vid.webkitEnterFullscreen;
   if (!canFs) fsB.hidden = true;
@@ -129,7 +117,6 @@
   document.addEventListener('webkitfullscreenchange', onFs);
   vid.addEventListener('dblclick', toggleFs);
 
-  /* ---- barre de progression (souris, doigt, clavier) ---- */
   function timeAt(e) { var r = seek.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * dur(); }
   function tipAt(e) {
     var r = seek.getBoundingClientRect(), x = clamp(e.clientX - r.left, 0, r.width);
@@ -151,7 +138,6 @@
     if (n !== null) { e.preventDefault(); e.stopPropagation(); seekTo(n); }
   });
 
-  /* ---- chapitres ---- */
   chapters.forEach(function (c) {
     c.btn.addEventListener('click', function () {
       ignoreUntil = Date.now() + 1500;
@@ -161,9 +147,8 @@
     });
   });
 
-  /* ---- clavier sur le lecteur ---- */
   player.addEventListener('keydown', function (e) {
-    if (e.target !== player && e.target !== vid) return;      // les boutons gardent leur comportement
+    if (e.target !== player && e.target !== vid) return;
     var k = e.key.toLowerCase();
     if (k === ' ' || k === 'k') { e.preventDefault(); toggle(); }
     else if (k === 'm') { vid.muted = !vid.muted; }
@@ -172,11 +157,9 @@
     else if (k === 'arrowleft') { e.preventDefault(); seekTo(vid.currentTime - 5); }
   });
 
-  /* ---- affichage / masquage des commandes ---- */
   ['pointermove', 'pointerdown', 'focusin', 'touchstart'].forEach(function (ev) { player.addEventListener(ev, wake, { passive: true }); });
   player.addEventListener('pointerleave', function () { if (!vid.paused) idleT = setTimeout(function () { player.classList.add('idle'); }, 700); });
 
-  /* ---- boutons « Regarder la vidéo » ailleurs sur la page ---- */
   [].forEach.call(document.querySelectorAll('[data-play-video]'), function (a) {
     a.addEventListener('click', function (e) {
       e.preventDefault();
@@ -187,7 +170,6 @@
     });
   });
 
-  /* ---- pause quand on quitte la section ou l'onglet ---- */
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (en) {
       if (!en[0].isIntersecting && !vid.paused && !fsEl() && Date.now() > ignoreUntil) vid.pause();

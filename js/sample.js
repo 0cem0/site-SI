@@ -1,8 +1,3 @@
-/* ============================================================
-   sample.js — Dessine une fausse capture de plan « style Google Maps »
-   (quartier imaginaire : rues, parc, rivière, rond-point, noms de rues,
-   petites icônes de commerces). Sert d'exemple et de test au générateur.
-   ============================================================ */
 (function (root) {
   'use strict';
 
@@ -48,26 +43,24 @@
     var xs = [-40].concat(vx, [1100]), ys = [-40].concat(hy, [840]);
     var INS = 26, i, j, a, b;
 
-    // rivière
     x.fillStyle = '#AADAFF';
     x.beginPath(); x.moveTo(1112, -10); x.bezierCurveTo(1062, 200, 1156, 430, 1098, 810); x.lineTo(1210, 810); x.lineTo(1210, -10); x.closePath(); x.fill();
     x.strokeStyle = '#97C8F2'; x.lineWidth = 2;
     x.beginPath(); x.moveTo(1112, -10); x.bezierCurveTo(1062, 200, 1156, 430, 1098, 810); x.stroke();
 
-    // îlots : parc, école, immeubles
     var feet = ['#E9E6E0', '#EAE7E1', '#E7E4DE'];
     for (i = 0; i < xs.length - 1; i++) for (j = 0; j < ys.length - 1; j++) {
       var bx0 = xs[i] + INS, bx1 = xs[i + 1] - INS, by0 = ys[j] + INS, by1 = ys[j + 1] - INS;
       if (bx1 - bx0 < 40 || by1 - by0 < 40) continue;
       var bw = bx1 - bx0, bh = by1 - by0;
-      if (i === 1 && j === 1) {                                   // parc
+      if (i === 1 && j === 1) {
         x.fillStyle = '#CBE8C8'; x.fillRect(bx0, by0, bw, bh);
         x.strokeStyle = '#FFFFFF'; x.lineWidth = 3; x.lineCap = 'round';
         x.beginPath(); x.moveTo(bx0, by1 - 40); x.bezierCurveTo(bx0 + 120, by1 - 120, bx0 + 220, by0 + 120, bx1, by0 + 60); x.stroke();
         x.beginPath(); x.moveTo(bx0 + 40, by0); x.bezierCurveTo(bx0 + 60, by0 + 100, bx0 + 150, by0 + 130, bx0 + 190, by1); x.stroke();
         continue;
       }
-      if (i === 3 && j === 1) {                                   // école + terrain de sport
+      if (i === 3 && j === 1) {
         x.fillStyle = '#E3E1DC'; x.fillRect(bx0, by0, bw, bh * 0.48);
         x.fillStyle = '#CBE8C8'; x.fillRect(bx0, by0 + bh * 0.54, bw, bh * 0.46);
         x.strokeStyle = '#FFFFFF'; x.lineWidth = 2.5; x.strokeRect(bx0 + 14, by0 + bh * 0.54 + 14, bw - 28, bh * 0.46 - 28);
@@ -81,7 +74,6 @@
       }
     }
 
-    // routes : d'abord tous les contours, puis tous les remplissages
     var roads = [];
     vx.forEach(function (v) { roads.push({ p: [[v, -30], [v, 830]], w: 34, f: '#FFFFFF', e: '#DADCE0' }); });
     [hy[0], hy[2]].forEach(function (v) { roads.push({ p: [[-30, v], [1230, v]], w: 34, f: '#FFFFFF', e: '#DADCE0' }); });
@@ -99,13 +91,11 @@
       });
     });
 
-    // rond-point
     x.strokeStyle = '#DADCE0'; x.lineWidth = 40; x.beginPath(); x.arc(vx[2], hy[1], 66, 0, 7); x.stroke();
     x.strokeStyle = '#FFFFFF'; x.lineWidth = 34; x.beginPath(); x.arc(vx[2], hy[1], 66, 0, 7); x.stroke();
     x.fillStyle = '#CBE8C8'; x.beginPath(); x.arc(vx[2], hy[1], 48, 0, 7); x.fill();
     x.fillStyle = '#AADAFF'; x.beginPath(); x.arc(vx[2], hy[1], 14, 0, 7); x.fill();
 
-    // noms de rues
     var G = '#5F6368';
     label(x, 'Avenue de la République', 330, hy[1], G, 15, 0);
     label(x, 'Avenue de la République', 1005, hy[1] - 1, G, 15, 0);
@@ -117,7 +107,6 @@
     label(x, 'Parc Saint-Martin', 340, 330, '#2E7D32', 15, 0);
     label(x, 'Groupe scolaire', 950, 190, '#5F6368', 13, 0);
 
-    // commerces et services
     pin(x, 700, 300, '#EA8600', 'Boulangerie');
     pin(x, 330, 515, '#F9AB00', 'Café des Lilas');
     pin(x, 690, 600, '#1A73E8', 'Supermarché');

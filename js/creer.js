@@ -1,6 +1,3 @@
-/* ============================================================
-   creer.js — Import de la capture, génération du tapis, options
-   ============================================================ */
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
@@ -8,10 +5,9 @@
 
   var origC = $('#origC'), matC = $('#matC'), compare = $('#compare'), slider = $('#slider');
   var clsC = $('#clsC'), palette = {}, pickKey = null, lastCls = null;
-  var srcCanvas = document.createElement('canvas');   // capture recadrée en 3:2
+  var srcCanvas = document.createElement('canvas');
   var label = 'Exemple', isSample = true, busy = false, pending = false, debounce = null;
 
-  /* ---------- Options taille / matière ---------- */
   function buildOpts(host, data, key, name) {
     host.innerHTML = '';
     Object.keys(data).forEach(function (k) {
@@ -34,7 +30,6 @@
   buildOpts($('#mats'), MR.MATS, 'mat', 'mat');
   refresh();
 
-  /* ---------- Curseurs de style ---------- */
   var words = ['Aucun', 'Très peu', 'Peu', 'Un peu moins', 'Normal', 'Un peu plus', 'Beaucoup', 'Énormément', 'Maximum'];
   function sliderLabel(v) { return words[Math.round(v * 4)]; }
   ['houses', 'trees'].forEach(function (k) {
@@ -47,7 +42,6 @@
   });
   $('#reroll').addEventListener('click', function () { MR.state.seed = (MR.state.seed % 9999) + 1; MR.save(); run(true); });
 
-  /* ---------- Comparateur ---------- */
   function setPos(v) { compare.style.setProperty('--pos', v + '%'); slider.value = v; }
   slider.addEventListener('input', function () { setPos(slider.value); });
   function reveal() {
@@ -60,7 +54,6 @@
     })(s);
   }
 
-  /* ---------- Chargement d'une capture ---------- */
   function coverInto(canvas, src, sw, sh) {
     canvas.width = W; canvas.height = H;
     var c = canvas.getContext('2d'), s = Math.max(W / sw, H / sh), dw = sw * s, dh = sh * s;
@@ -115,8 +108,6 @@
     for (var i = 0; i < items.length; i++) if (items[i].type.indexOf('image') === 0) { useFile(items[i].getAsFile()); break; }
   });
 
-
-  /* ---------- Pipette : corriger la détection à la main ---------- */
   function paintCls() {
     if (!lastCls) return;
     clsC.width = lastCls.width; clsC.height = lastCls.height;
@@ -154,7 +145,6 @@
   });
   $('#resetPal').addEventListener('click', function () { resetPalette(); run(true); });
 
-  /* ---------- Génération ---------- */
   function setBusy(on) {
     $('#busy').classList.toggle('on', on);
     ['#go3d', '#order'].forEach(function (s) { $(s).classList.toggle('disabled', on); });
@@ -185,7 +175,6 @@
     reveal();
     showStats(res.stats);
 
-    // mémorise pour les pages suivantes (3D et paiement)
     var thumb = document.createElement('canvas'); thumb.width = 600; thumb.height = 400;
     thumb.getContext('2d').drawImage(srcCanvas, 0, 0, 600, 400);
     var ok = MR.setMat(res.canvas.toDataURL('image/jpeg', 0.86), thumb.toDataURL('image/jpeg', 0.75), res.paths, isSample);
@@ -208,7 +197,6 @@
     } else al.hidden = true;
   }
 
-  /* ---------- Démarrage : reprend la dernière capture ou l'exemple ---------- */
   var saved = MR.getMat();
   if (saved.img && saved.orig && !saved.isSample) {
     var o = new Image();

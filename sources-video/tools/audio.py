@@ -1,4 +1,3 @@
-# Musique + bruitages de la vidéo (synthèse numpy). Lit out/events.json, écrit out/audio.wav
 import json, sys, math
 import numpy as np
 from scipy.signal import butter, sosfilt
@@ -24,7 +23,6 @@ def put(bufL, bufR, t0, sig, g=1.0, pan=0.0):
     a = math.sqrt((1 - pan) / 2) * math.sqrt(2) * .7071; b = math.sqrt((1 + pan) / 2) * math.sqrt(2) * .7071
     bufL[i:i + n] += sig[:n] * g * a * 1.0; bufR[i:i + n] += sig[:n] * g * b * 1.0
 
-# ---------- instruments ----------
 def marimba(f, d=.6):
     t = tt(d); e = np.exp(-t * 7.5) * (1 - np.exp(-t * 500))
     s = np.sin(2 * np.pi * f * t) + .30 * np.sin(2 * np.pi * 4 * f * t) * np.exp(-t * 30) + .10 * np.sin(2 * np.pi * 9.9 * f * t) * np.exp(-t * 60)
@@ -58,11 +56,10 @@ def clap(v=1.0):
     e = np.exp(-t * 28) + .6 * np.exp(-np.maximum(0, t - .02) * 35) * (t > .02)
     return n * e * v
 
-# ---------- musique ----------
-CH = [(36, [60, 64, 67, 72], [48, 55, 60, 64]),   # C
-      (43, [59, 62, 67, 71], [47, 55, 59, 62]),   # G
-      (45, [57, 60, 64, 69], [45, 52, 57, 60]),   # Am
-      (41, [57, 60, 65, 69], [41, 48, 57, 60])]   # F
+CH = [(36, [60, 64, 67, 72], [48, 55, 60, 64]),
+      (43, [59, 62, 67, 71], [47, 55, 59, 62]),
+      (45, [57, 60, 64, 69], [45, 52, 57, 60]),
+      (41, [57, 60, 65, 69], [41, 48, 57, 60])]
 PATT = [0, 1, 2, 3, 2, 1, 2, 3]
 def lvl(t, pts):
     xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
@@ -75,7 +72,7 @@ PAD = [(0, .5), (6, .8), (12, 1), (49, 1)]
 
 def music():
     nb = int(DUR / .5) + 1
-    for b8 in range(int(DUR / .25)):                      # croches
+    for b8 in range(int(DUR / .25)):
         t = b8 * .25
         if t >= 48.9: break
         bar = int(t // 2) % 4; root, arp, padn = CH[bar]
@@ -85,12 +82,11 @@ def music():
             vel = (1.0 if b8 % 2 == 0 else .72) * (1.15 if b8 % 8 == 0 else 1)
             put(MUS_L, MUS_R, t, marimba(mf(note)), .30 * g * vel, pan=-.25 + .5 * ((b8 % 8) / 7))
             if b8 % 4 == 2: put(MUS_L, MUS_R, t, marimba(mf(note + 12), .4), .10 * g * vel, pan=.35)
-        # hats / shaker sur les contretemps et croches
         h = lvl(t, HAT)
         if h > 0:
             if b8 % 2 == 1: put(MUS_L, MUS_R, t, hat(1, False), .10 * h, pan=.25)
             else: put(MUS_L, MUS_R, t, shaker(1), .05 * h * (1.2 if b8 % 4 == 0 else .8), pan=-.2)
-    for beat in range(int(DUR * 2)):                      # noires
+    for beat in range(int(DUR * 2)):
         t = beat * .5
         if t >= 48.9: break
         bar = int(t // 2) % 4; root = CH[bar][0]
@@ -101,12 +97,11 @@ def music():
         if k > 0 and pos in (1, 3): put(MUS_L, MUS_R, t, clap(1), .11 * k)
         if pos in (0, 2) or (pos == 3 and lvl(t, KCK) > 0 and beat % 8 == 7):
             put(MUS_L, MUS_R, t + (0 if pos != 3 else .25), bass(mf(root if pos == 0 else root + (7 if bar != 2 else 7)), .9 if pos == 0 else .55), .52 * min(1, .4 + lvl(t, ARP) * .6))
-    for bar in range(int(DUR / 2) + 1):                   # nappes
+    for bar in range(int(DUR / 2) + 1):
         t = bar * 2.0
         if t >= 49: break
         p = lvl(t, PAD); d = min(2.35, DUR + .6 - t)
         put(MUS_L, MUS_R, t, pad(CH[bar % 4][2], d), .34 * p)
-    # mélodie (cloches) : motif de 4 mesures
     mel = [(0, 76), (1, 79), (2, 76), (3, 72), (4, 74), (5, 79), (6, 74), (7, 71), (8, 72), (9, 76), (10, 81), (11, 76), (12, 77), (13, 81), (14, 77), (15, 72)]
     for cyc in range(0, 13):
         for off, m in mel:
@@ -115,12 +110,10 @@ def music():
             g = lvl(t, MEL)
             put(MUS_L, MUS_R, t, bell(mf(m)), .26 * g, pan=.15)
             if off % 4 == 3: put(MUS_L, MUS_R, t + .25, bell(mf(m + 4 if m % 12 != 11 else m + 3), 1.2), .10 * g, pan=-.1)
-    # impacts à chaque début de scène
     for t in (6.0, 12.0, 22.0, 30.0, 42.0):
         put(MUS_L, MUS_R, t, kick(1.0), .75)
         n = hp(rng.standard_normal(int(1.1 * SR)), 5000) * np.exp(-tt(1.1) * 3.5); put(MUS_L, MUS_R, t, n, .09)
         put(MUS_L, MUS_R, t, bell(mf(84), 1.6), .12)
-    # fin : accord final
     for m, pn in [(60, -.3), (64, -.1), (67, .1), (72, .3), (76, 0)]:
         put(MUS_L, MUS_R, 48.0, bell(mf(m), 2.0), .20, pan=pn)
     put(MUS_L, MUS_R, 48.0, pad([48, 55, 60, 64, 67], 1.9), .6)
@@ -128,7 +121,6 @@ def music():
     put(MUS_L, MUS_R, 48.0, kick(1), .6)
 music()
 
-# ---------- bruitages ----------
 def noise(d): return rng.standard_normal(int(d * SR))
 def sweepnoise(d, f0, f1, peak=.5, q=.35):
     t = tt(d); x = noise(d); out = np.zeros(len(t)); seg = 24; idx = np.linspace(0, len(t), seg + 1).astype(int)
@@ -206,19 +198,15 @@ def sfx(e):
 
 for e in EV: sfx(e)
 
-# ---------- mixage ----------
 def fade(x, a, b):
     t = np.arange(len(x)) / SR; g = np.ones(len(x)); g[t > b] = 0; m = (t >= a) & (t <= b); g[m] = (b - t[m]) / (b - a); return x * g
 mus = 1.0
 outL = MUS_L * mus + L; outR = MUS_R * mus + R
-# léger sidechain : les basses se creusent un peu sur les kicks (déjà doux) -> on saute
 outL = fade(outL, 48.4, 49.4); outR = fade(outR, 48.4, 49.4)
 outL = outL[:int(DUR * SR)]; outR = outR[:int(DUR * SR)]
-# fondu d'entrée très court pour éviter tout clic
 fi = np.minimum(1, np.arange(len(outL)) / (.04 * SR)); outL *= fi; outR *= fi
 pk = max(abs(outL).max(), abs(outR).max()); print('pic brut', round(pk, 3))
 sc = .85 / pk
 st = np.stack([outL * sc, outR * sc], 1)
 wavfile.write('out/audio_raw.wav', SR, (st * 32767).astype(np.int16))
-# niveaux par seconde
 x = st.mean(1); print('RMS dB / s :', ' '.join('%d' % round(20 * math.log10(max(1e-5, np.sqrt(np.mean(x[i * SR:(i + 1) * SR] ** 2))))) for i in range(int(DUR))))

@@ -1,6 +1,3 @@
-/* ============================================================
-   home.js — Animations de la page d'accueil
-   ============================================================ */
 (function () {
   'use strict';
 
@@ -13,11 +10,9 @@
   var chipL = document.getElementById('chipL');
   var chipR = document.getElementById('chipR');
 
-  // La capture d'exemple s'affiche tout de suite
   Sample.draw(mapC, 1500, 1000);
   card.style.setProperty('--pos', '100%');
 
-  // Le tapis d'exemple est généré une fois, puis mémorisé
   MR.sampleMat().then(function (s) {
     var img = new Image();
     img.onload = function () {
@@ -30,7 +25,6 @@
     img.src = s.img;
   });
 
-  /* ---- Balayage automatique : capture -> tapis ---- */
   function setPos(p) {
     card.style.setProperty('--pos', p + '%');
     chipL.style.opacity = p > 22 ? 1 : 0;
@@ -57,7 +51,6 @@
     })();
   }
 
-  /* ---- Tapis en perspective qui suit la souris ---- */
   var wrap = document.getElementById('tiltWrap'), tilt = document.getElementById('tilt');
   if (wrap && !MR.reduced()) {
     wrap.addEventListener('pointermove', function (e) {

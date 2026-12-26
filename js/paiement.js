@@ -1,11 +1,7 @@
-/* ============================================================
-   paiement.js — Formulaire de paiement SIMULÉ et confirmation
-   ============================================================ */
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
 
-  /* ---------- Récapitulatif ---------- */
   function buildOpts(host, data, key, name) {
     host.innerHTML = '';
     Object.keys(data).forEach(function (k) {
@@ -31,7 +27,6 @@
   refresh();
   MR.ensureMat().then(function (m) { $('#thumb').src = m.img; });
 
-  /* ---------- Saisie ---------- */
   function digits(s) { return s.replace(/\D/g, ''); }
   $('#fCard').addEventListener('input', function (e) {
     e.target.value = digits(e.target.value).slice(0, 16).replace(/(.{4})/g, '$1 ').trim();
@@ -52,7 +47,6 @@
     document.querySelectorAll('.field').forEach(function (f) { f.classList.remove('bad'); });
   });
 
-  /* ---------- Validation ---------- */
   function check(id, ok, msg) {
     var f = $('#' + id).closest('.field');
     f.classList.toggle('bad', !ok);
@@ -75,7 +69,6 @@
     return !first;
   }
 
-  /* ---------- Paiement simulé ---------- */
   $('#pay').addEventListener('click', function () {
     if (!validate()) return;
     var b = $('#pay'), txt = b.textContent;
@@ -104,7 +97,6 @@
     if (!MR.reduced()) confetti();
   }
 
-  /* ---------- Confettis ---------- */
   function confetti() {
     var c = $('#confetti'), x = c.getContext('2d'), W, H;
     function size() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; }

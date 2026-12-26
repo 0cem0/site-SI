@@ -1,18 +1,10 @@
-/* ============================================================
-   matgen.js — Moteur de génération du tapis de jeu
-   Transforme une capture de plan (Google Maps) en tapis illustré :
-   routes grises à lignes jaunes, pelouses, maisons à toits colorés,
-   arbres, terrains de foot, parkings, étangs...
-   (Simulation locale : tout se passe dans le navigateur.)
-   ============================================================ */
 (function (root) {
   'use strict';
 
-  var AW = 750, AH = 500;          // résolution d'analyse
-  var S = 2;                       // facteur vers le rendu final
-  var FW = AW * S, FH = AH * S;    // 1500 x 1000
+  var AW = 750, AH = 500;
+  var S = 2;
+  var FW = AW * S, FH = AH * S;
 
-  /* ---------- utilitaires ---------- */
   function rngFrom(seed) {
     var a = (seed | 0) + 0x9E3779B9;
     return function () {
@@ -35,7 +27,6 @@
   }
   function inv(m) { var o = new Uint8Array(m.length); for (var i = 0; i < m.length; i++) o[i] = m[i] ? 0 : 1; return o; }
 
-  /* distance (en px) au pixel "feature" le plus proche — chanfrein 3-4 */
   function dt(feat, w, h) {
     var INF = 1e8, d = new Int32Array(w * h), i, x, y, v;
     for (i = 0; i < d.length; i++) d[i] = feat[i] ? 0 : INF;
@@ -93,12 +84,8 @@
     return out;
   }
 
-  /* ---------- 1. reconnaissance des couleurs de la carte ---------- */
-  // 0 fond, 1 route, 3 bâtiment, 4 parc, 5 eau
   var CLS_ID = { land: 0, road: 1, building: 3, park: 4, water: 5 };
 
-  // Couleur du fond = le pic le plus clair de l'histogramme des gris (hors blanc pur des routes).
-  // Les pixels de bord (dégradés entre deux couleurs) sont répartis sur tous les niveaux : ils ne forment pas de pic.
   function estimateLand(data, n) {
     var hist = new Float64Array(256), sm = new Float64Array(256), i, l, r, g, b, mn, mx, maxc = 0;
     for (i = 0; i < n; i++) {
@@ -137,9 +124,6 @@
     return [r / list.length, g / list.length, b / list.length];
   }
 
-  // palette (facultative) : { road:[[r,g,b],...], park:[...], water:[...], building:[...], land:[...] }
-  // couleurs relevées à la main avec la pipette : elles s'ajoutent à la détection automatique
-  // et l'emportent sur elle pour les pixels de teinte voisine (écart < 28).
   function classify(data, n, palette) {
     palette = palette || {};
     var land = (palette.land && palette.land.length) ? avgColor(palette.land) : estimateLand(data, n);
@@ -150,8 +134,6 @@
     for (key in palette) if (CLS_ID[key] != null && palette[key] && palette[key].length) {
       palette[key].forEach(function (c) { samples.push({ id: CLS_ID[key], c: c }); });
     }
-    // Rayon d'influence de chaque pipette : au plus 28, mais jamais plus de 45 % de l'écart
-    // avec la couleur d'une autre classe (ou du fond), pour ne pas avaler des teintes voisines.
     var refs = samples.slice();
     if (!(palette.land && palette.land.length)) refs.push({ id: 0, c: land });
     samples.forEach(function (sm) {
@@ -163,11 +145,11 @@
     for (i = 0; i < n; i++) {
       r = data[i * 4]; g = data[i * 4 + 1]; b = data[i * 4 + 2];
       mn = Math.min(r, g, b); mx = Math.max(r, g, b); lum = (r + g + b) / 3; ch = mx - mn; c = 0;
-      if (r - b > 38 && r > 200 && (r - b) > (Lr - Lb) + 30) c = 1;                                 // route principale (jaune, orange)
-      else if (mn >= 252 || (lum > Ll + 4 && ch <= Lch + 10)) c = 1;                                  // route claire
-      else if ((b - r) - Lbr > 22 && b >= g - 6 && b > 140 && lum < 246) c = 5;                       // eau
-      else if ((g - r) - Lgr > 8 && (g - b) - Lgb > 4 && g > 140) c = 4;                              // parc
-      else if (lum < Ll - 6 && ch <= Lch + 14) c = 3;                                                 // bâtiment
+      if (r - b > 38 && r > 200 && (r - b) > (Lr - Lb) + 30) c = 1;
+      else if (mn >= 252 || (lum > Ll + 4 && ch <= Lch + 10)) c = 1;
+      else if ((b - r) - Lbr > 22 && b >= g - 6 && b > 140 && lum < 246) c = 5;
+      else if ((g - r) - Lgr > 8 && (g - b) - Lgb > 4 && g > 140) c = 4;
+      else if (lum < Ll - 6 && ch <= Lch + 14) c = 3;
       if (samples.length) {
         bd = 1e9; bid = -1;
         for (j = 0; j < samples.length; j++) { d = pdist(r, g, b, samples[j].c); if (d < samples[j].rad && d < bd) { bd = d; bid = samples[j].id; } }
@@ -178,7 +160,6 @@
     return cls;
   }
 
-  // Une « rivière » très fine et très longue est en réalité un réseau de routes mal reconnu.
   function fixThinWater(cls, w, h) {
     var n = w * h, wm = new Uint8Array(n), i;
     for (i = 0; i < n; i++) wm[i] = cls[i] === 5 ? 1 : 0;
@@ -200,9 +181,6 @@
     return cls;
   }
 
-  // Supprime les petites taches isolées (pastilles d'icônes, halos blancs autour des libellés, flèches) :
-  // elles prennent la classe dominante de leur voisinage. Les routes qui ne font pas partie du réseau
-  // principal (moins de 3 % du plus grand réseau) sont traitées de la même façon.
   function despeckle(cls, w, h) {
     var n = w * h, seen = new Uint8Array(n), stack = new Int32Array(n), comps = [], maxRoad = 0;
     for (var i = 0; i < n; i++) {
@@ -245,7 +223,6 @@
     return out;
   }
 
-  /* ---------- 2. squelette des routes (Zhang-Suen) ---------- */
   async function thin(img, w, h) {
     var buf = new Int32Array(w * h), changed = true, iter = 0;
     while (changed) {
@@ -282,7 +259,6 @@
       (p6 === 0 && p7 === 1) + (p7 === 0 && p8 === 1) + (p8 === 0 && p9 === 1) + (p9 === 0 && p2 === 1);
   }
 
-  /* promenade le long des routes (pour les petites voitures en 3D) */
   function walkPaths(skel, w, h, rng, count) {
     var idx = [], i;
     for (i = 0; i < skel.length; i++) if (skel[i]) idx.push(i);
@@ -321,7 +297,6 @@
     return paths;
   }
 
-  /* ---------- 3. dessins "style tapis enfant" ---------- */
   var ROOFS = [
     ['#EE5646', '#D13A2D', '#A32A20'], ['#4E96EC', '#2F72CC', '#235799'],
     ['#FAAA3E', '#EA8718', '#BB6609'], ['#F7D24C', '#E0B422', '#B38D10'], ['#E85C93', '#CC3F74', '#A22E58']
@@ -346,16 +321,13 @@
     var pal = ROOFS[h.roof], wall = WALLS[h.wall];
     c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = lw; c.strokeStyle = INK;
     c.fillStyle = 'rgba(10,50,5,.27)'; c.fillRect(x + w * .1, y + hh * .16, w * 1.02, hh * .98);
-    // murs
     c.fillStyle = wall; c.beginPath(); c.rect(x + w * .07, y + hh * .5, w * .86, hh * .5); c.fill(); c.stroke();
-    // porte et fenêtres
     c.fillStyle = '#8A5A2B'; c.fillRect(x + w * .44, y + hh * .72, w * .13, hh * .28);
     c.lineWidth = lw * .6; c.strokeRect(x + w * .44, y + hh * .72, w * .13, hh * .28);
     c.fillStyle = '#BFE3F7';
     c.fillRect(x + w * .16, y + hh * .72, w * .17, hh * .14); c.strokeRect(x + w * .16, y + hh * .72, w * .17, hh * .14);
     c.fillRect(x + w * .68, y + hh * .72, w * .17, hh * .14); c.strokeRect(x + w * .68, y + hh * .72, w * .17, hh * .14);
     c.lineWidth = lw;
-    // toit
     var rh = hh * .62;
     if (h.kind === 0) {
       c.fillStyle = pal[0]; c.fillRect(x, y, w, rh / 2);
@@ -372,7 +344,6 @@
       poly(c, [[x, y], [rx0, ry], [x, y + rh]], pal[2]);
       poly(c, [[x + w, y], [rx1, ry], [x + w, y + rh]], pal[2]);
     }
-    // cheminée
     c.fillStyle = '#9A4E3C'; c.fillRect(x + w * .7, y - hh * .06, w * .12, hh * .2); c.lineWidth = lw * .7; c.strokeRect(x + w * .7, y - hh * .06, w * .12, hh * .2);
   }
   function poly(c, pts, fill) {
@@ -446,7 +417,6 @@
     c.restore();
   }
 
-  /* ---------- génération ---------- */
   async function generate(src, opts) {
     opts = opts || {};
     var mk = opts.createCanvas || defaultCanvas;
@@ -478,14 +448,12 @@
     }
     await tick();
 
-    // referme les petits trous (noms de rues, numéros...) dans les routes
     if (cntRoad > 400) {
       var dCl = dt(road, AW, AH), grown = new Uint8Array(n);
       for (i = 0; i < n; i++) grown[i] = dCl[i] <= 4 ? 1 : 0;
       var dCl2 = dt(inv(grown), AW, AH);
       for (i = 0; i < n; i++) if (dCl2[i] > 4 && !water[i]) { if (!road[i]) { road[i] = 1; cntRoad++; park[i] = 0; bld[i] = 0; cls[i] = 1; } }
     }
-    // image « ce que le générateur a compris »
     var cc = mk(AW, AH), cx = cc.getContext('2d'), cid = cx.createImageData(AW, AH), cd = cid.data;
     var CC = { 0: [243, 239, 226], 1: [75, 85, 99], 3: [236, 168, 64], 4: [96, 184, 78], 5: [47, 141, 224] };
     for (i = 0; i < n; i++) {
@@ -493,7 +461,6 @@
       cd[i * 4] = cv[0]; cd[i * 4 + 1] = cv[1]; cd[i * 4 + 2] = cv[2]; cd[i * 4 + 3] = 255;
     }
     cx.putImageData(cid, 0, 0);
-    // élargit les routes pour qu'elles ressemblent à celles d'un tapis
     prog(0.22, 'Élargissement des routes'); await tick();
     var dIn0 = dt(inv(road), AW, AH);
     var hist = new Uint32Array(64);
@@ -510,7 +477,6 @@
     var dWin = dt(inv(water), AW, AH), dWout = dt(water, AW, AH);
     await tick();
 
-    // squelette : lignes centrales, carrefours, passages piétons
     prog(0.34, 'Tracé des lignes de route'); await tick();
     var skel = new Uint8Array(R);
     for (x = 0; x < AW; x++) { skel[x] = 0; skel[(AH - 1) * AW + x] = 0; }
@@ -552,7 +518,6 @@
       });
     });
 
-    // zones libres : terrains, parkings, circuit
     prog(0.5, 'Placement des terrains et parkings'); await tick();
     var occ = new Uint8Array(n);
     function markRect(x0, y0, w, h, pad) {
@@ -578,7 +543,6 @@
     tryPad('parking', 76, 48, 0.55);
     tryPad('tennis', 44, 70, 0.7);
 
-    // maisons
     prog(0.62, 'Construction des maisons'); await tick();
     var IB = integral(bld, AW, AH), IP = integral(park, AW, AH);
     var nonRoad = 0, bCount = 0;
@@ -608,7 +572,6 @@
       }
     }
 
-    // arbres
     prog(0.74, 'Plantation des arbres'); await tick();
     var trees = [];
     for (var ty = 12; ty < AH - 12; ty += 22) for (var tx = 12; tx < AW - 12; tx += 22) {
@@ -627,7 +590,6 @@
       if (rng() < pt * tMul) { trees.push({ x: ex, y: ey, r: rad }); markRect(ex - 5, ey - 5, 10, 10, 2); }
     }
 
-    // rendu des pixels (pelouse, eau, routes)
     prog(0.84, 'Peinture du tapis'); await tick();
     var n1 = lattice(AW, AH, 40, rng), n2 = lattice(AW, AH, 13, rng);
     var pix = mk(AW, AH), px = pix.getContext('2d'), out = px.createImageData(AW, AH), o = out.data;
@@ -659,7 +621,6 @@
     px.putImageData(out, 0, 0);
     await tick();
 
-    // rendu final (compose() peut aussi sortir le fond seul, sans maisons ni arbres)
     prog(0.92, 'Ajout des maisons, arbres et finitions'); await tick();
     var finSeed = (rng() * 4294967296) | 0;
     function compose(withItems) {
@@ -670,7 +631,6 @@
 
       crosswalks.forEach(function (cw) { drawCross(c, cw); });
 
-      // vaguelettes
       c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.lineCap = 'round';
       for (var wv = 0; wv < 260; wv++) {
         var wx = (r2() * AW) | 0, wy = (r2() * AH) | 0, wi = wy * AW + wx;
@@ -692,14 +652,12 @@
         items.forEach(function (it) { it.f(); });
       }
 
-      // texture de feutre
       var nz = mk(160, 160), nx = nz.getContext('2d'), nd = nx.createImageData(160, 160);
       for (var q = 0; q < nd.data.length; q += 4) { var v = r2() * 255; nd.data[q] = nd.data[q + 1] = nd.data[q + 2] = v; nd.data[q + 3] = 255; }
       nx.putImageData(nd, 0, 0);
       c.save(); c.globalAlpha = 0.1; c.globalCompositeOperation = 'multiply';
       c.fillStyle = c.createPattern(nz, 'repeat'); c.fillRect(0, 0, FW, FH); c.restore();
 
-      // bordure
       var bw = 22;
       c.fillStyle = '#8D9096';
       c.fillRect(0, 0, FW, bw); c.fillRect(0, FH - bw, FW, bw); c.fillRect(0, 0, bw, FH); c.fillRect(FW - bw, 0, bw, FH);

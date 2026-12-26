@@ -1,6 +1,3 @@
-/* ============================================================
-   viewer.css — Visualisation 3D
-   ============================================================ */
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; overflow: hidden; }
 #site-header { flex: none; }

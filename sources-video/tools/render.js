@@ -1,5 +1,3 @@
-// Rendu image par image : Chromium (Playwright) -> ffmpeg. Segments en parallèle puis assemblage.
-// usage : node tools/render.js [--workers 2] [--out out/silent.mp4] [--from 0] [--to 49] [--crf 14]
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
 const CHROME = require('fs').existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
 const { spawn, spawnSync } = require('child_process');
@@ -45,7 +43,6 @@ async function worker(k, a, b) {
   fs.writeFileSync(list, files.map(f => "file '" + f + "'").join('\n'));
   const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', OUT], { stdio: 'inherit' });
   if (r.status) process.exit(r.status);
-  // événements sonores (pour la musique)
   const br = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--allow-file-access-from-files'] });
   const pg = await br.newPage({ viewport: { width: 1920, height: 1080 } });
   await pg.goto(URL); await pg.waitForFunction('window.__ready === true');

@@ -1,4 +1,3 @@
-/* Scènes 0 à 2 : accueil, capture, génération + moteur de transitions */
 (function () {
   'use strict';
   var V = window.V, $ = V.$, $$ = V.$$, clamp = V.clamp, seg = V.seg, eo3 = V.eo3, eio = V.eio, eio2 = V.eio2;
@@ -13,7 +12,6 @@
   ];
   var SCENES = { s0: [0, 6.7], s1: [5.4, 12.7], s2: [11.4, 22.7], s3: [21.4, 30.7], s4: [29.4, 42.7], s5: [41.4, 49.5] };
 
-  /* ---------- petits outils d'animation ---------- */
   V.reveal = function (sel, t, st) {
     tl.fromTo($$('.in', $(sel)), { yPercent: 118 }, { yPercent: 0, duration: .9, ease: 'power4.out', stagger: st === undefined ? .1 : st }, t);
   };
@@ -30,7 +28,6 @@
     tl.fromTo(sel, { x: X, y: Y, scale: .3, autoAlpha: .95 }, { scale: 1.7, autoAlpha: 0, duration: .5, ease: 'power2.out', immediateRender: false }, t);
   };
 
-  /* ---------- visibilité des scènes + transitions « rond-point » ---------- */
   var ringG = V.mkRing($('#ring'));
   V.proc(function (t) {
     Object.keys(SCENES).forEach(function (id) {
@@ -49,7 +46,6 @@
     $('#ring').style.display = active ? 'block' : 'none';
   });
 
-  /* ---------- étapes (pastilles du haut) ---------- */
   V.builders.push(function () {
     var pills = $$('#steps .pill');
     tl.fromTo('#steps', { y: -70, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .7, ease: 'back.out(1.6)' }, 6.3);
@@ -67,7 +63,6 @@
     WIPES.forEach(function (w) { V.sfx('whoosh', w.t + .05); });
   });
 
-  /* ---------- voitures de profil (accueil et final) ---------- */
   function sideCars(host, cfg) {
     cfg.forEach(function (c) {
       var s = document.createElementNS(V.NS, 'svg');
@@ -93,7 +88,6 @@
 
   V.driveCars = driveCars;
 
-  /* ================= SCÈNE 0 : accueil ================= */
   V.builders.push(function () {
     var cars = sideCars($('#cars0'), JSON.parse(JSON.stringify(CFG)).map(function (c, i) { return Object.assign(c, {}); }));
     V.proc(function (t) { if (t < 6.7) { driveCars(cars, t, 0); $('#tilt0 .tiltIn').style.translate = '0px ' + (Math.sin(t * 1.7) * 9).toFixed(1) + 'px'; } });
@@ -108,19 +102,16 @@
     V.sfx('pop', .2, { n: 4 }); V.sfx('swish', .6); V.sfx('swish', 2.0); V.sfx('swish', 3.3); V.sfx('slide', 2.6);
   });
 
-  /* ================= SCÈNE 1 : capture ================= */
   V.builders.push(function () {
     var b = 6.0, cx = V.cx, cy = V.cy;
     V.reveal('#h1', b + .4); V.reveal('#sub1', b + 1.0, .1);
     tl.fromTo('#win', { x: 700, y: 60, rotation: 6, autoAlpha: 0 }, { x: 0, y: 0, rotation: 0, autoAlpha: 1, duration: 1.1, ease: 'back.out(1.25)' }, b + .5);
     tl.fromTo('#mapImg', { scale: 1 }, { scale: 1.05, duration: 4.4, ease: 'none' }, b + .6);
-    // curseur : il rejoint le coin, puis tire un cadre de sélection
     tl.fromTo('#cur1', { autoAlpha: 0, x: cx(1740), y: cy(1000) }, { autoAlpha: 1, x: cx(930), y: cy(300), duration: .9, ease: 'power2.inOut' }, b + 2.0);
     V.ripple('#rip1', 930, 300, b + 3.0);
     tl.set('#sel', { autoAlpha: 1 }, b + 3.0);
     tl.fromTo('#sel', { width: 0, height: 0 }, { width: 840, height: 560, duration: 1.1, ease: 'power2.inOut', immediateRender: false }, b + 3.0);
     tl.to('#cur1', { x: cx(1770), y: cy(860), duration: 1.1, ease: 'power2.inOut' }, b + 3.0);
-    // déclic : flash, la capture sort du cadre
     V.ripple('#rip1', 1770, 860, b + 4.1);
     tl.fromTo('#flash', { opacity: 0 }, { opacity: .85, duration: .06, ease: 'none', immediateRender: false }, b + 4.1);
     tl.to('#flash', { opacity: 0, duration: .4, ease: 'power2.out' }, b + 4.16);
@@ -137,13 +128,11 @@
     V.sfx('swish', b + .4); V.sfx('slide', b + .5); V.sfx('click', b + 3.0); V.sfx('click', b + 4.1); V.sfx('shutter', b + 4.1); V.sfx('slide', b + 4.35); V.sfx('pop', b + 4.9, { n: 2 });
   });
 
-  /* ================= SCÈNE 2 : génération ================= */
   V.builders.push(function () {
     var b = 12.0, L = window.LAYOUT, sc = .62667;
     V.reveal('#h2', b + .4); V.reveal('#sub2', b + 1.0, .1);
     V.pop('#st-r', b + 1.5, { from: .6 }); V.pop('#st-h', b + 1.65, { from: .6 }); V.pop('#st-t', b + 1.8, { from: .6 });
 
-    // lecture : la barre balaye la capture, la « reconnaissance » apparaît derrière
     var s0 = 13.6, s1 = 15.8;
     tl.set('#scan', { autoAlpha: 1 }, s0);
     tl.fromTo('#scan', { x: 0 }, { x: 940, duration: s1 - s0, ease: 'power1.inOut', immediateRender: false }, s0);
@@ -151,7 +140,6 @@
     tl.fromTo('#clsLay', { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: s1 - s0, ease: 'power1.inOut' }, s0);
     V.sfx('scan', s0);
 
-    // pastilles explicatives
     var wrap = $('#callwrap');
     [
       { k: 'Routes', x: 190, y: 321, px: 60, py: 214, c: '#4B5563', t: 13.95 },
@@ -175,7 +163,6 @@
       V.sfx('chip', c.t + .22);
     });
 
-    // peinture : une onde part du rond-point et dévoile le tapis (sans maisons ni arbres)
     var rr = V.mkRing($('#cardRing')), r0 = 16.2, r1 = 17.3;
     tl.fromTo('#baseLay', { clipPath: 'circle(0px at 564px 321px)' }, { clipPath: 'circle(1200px at 564px 321px)', duration: r1 - r0, ease: 'power2.inOut' }, r0);
     tl.set('#clsLay', { autoAlpha: 0 }, r1 + .05);
@@ -185,7 +172,6 @@
     });
     V.sfx('ripple', r0);
 
-    // maisons et arbres apparaissent un à un, de gauche à droite
     var host = $('#mspace2'), items = [];
     L.houses.forEach(function (h) { items.push({ k: 'h', s: h }); });
     L.trees.forEach(function (h) { items.push({ k: 't', s: h }); });
@@ -207,7 +193,6 @@
       $('#n-r').textContent = road + ' %'; $('#n-h').textContent = h; $('#n-t').textContent = tr;
     });
 
-    // voitures qui roulent sur les routes détectées
     var cols = ['#E04A3A', '#2F72CC', '#FFC83D'], hostC = $('#cars2'), cars = [];
     L.paths.slice(0, 3).forEach(function (pts, i) {
       var el = V.mkCarTop(hostC, cols[i], 1.5), p = V.makePath(pts, 1500, 1000), ts = 19.3 + i * .25;
@@ -224,7 +209,6 @@
       });
     });
 
-    // finitions : le vrai tapis (avec la texture feutre) remplace l'assemblage
     tl.fromTo('#finalLay', { autoAlpha: 0 }, { autoAlpha: 1, duration: .6, ease: 'none' }, 20.3);
     tl.fromTo('#ready2', { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .6, ease: 'back.out(2)', immediateRender: false }, 20.45);
     V.sfx('ding', 20.5, { soft: 1 });

@@ -1,12 +1,9 @@
-/* Scènes 3 à 5 : vue 3D, commande et livraison, final */
 (function () {
   'use strict';
   var V = window.V, $ = V.$, $$ = V.$$, clamp = V.clamp, seg = V.seg, eo3 = V.eo3, eio = V.eio, tl = V.tl, L = window.LAYOUT;
   var lerp = V.lerp;
 
-  /* ================= SCÈNE 3 : le tapis en 3D ================= */
   V.builders.push(function () {
-    // parquet (texture qui se répète)
     (function () {
       var c = document.createElement('canvas'); c.width = c.height = 1024;
       var x = c.getContext('2d'), r = V.rng(11), tones = ['#E3AB6C', '#DDA262', '#E8B676', '#D99A58', '#E0A867', '#E6AF72'];
@@ -38,14 +35,12 @@
     var world = $('#world'), matbox = $('#matbox'), shadow = $('#shadow');
     var cam = { rx: 58, rz: -130, s: 1, tx: 0, ty: 0, drop: 620 };
     var T = { a: 22.2, b: 23.4, c: 25.9, d: 27.0, e: 27.1, f: 28.7, g: 30.7 };
-    // atterrissage (rebonds)
     tl.to(cam, { drop: 0, duration: 1.0, ease: 'bounce.out' }, T.a);
     V.sfx('thud', T.a + .364, { v: 1 }); V.sfx('thud', T.a + .727, { v: .5 }); V.sfx('thud', T.a + .909, { v: .25 }); V.sfx('swish', T.a - .05);
-    // caméra : rotation + inclinaison + zoom
     tl.to(cam, { rz: -34, duration: 1.1, ease: 'power3.out' }, T.a);
-    tl.to(cam, { rz: 14, rx: 50, s: 1.05, duration: T.c - T.b, ease: 'sine.inOut' }, T.b);          // tour du tapis
-    tl.to(cam, { rz: 0, rx: 0, s: 1.1, ty: -12, duration: T.d - T.c, ease: 'power3.inOut' }, T.c);   // vue de dessus
-    tl.to(cam, { rz: -38, rx: 71, s: 1.22, tx: -340, ty: -5, duration: T.f - T.e, ease: 'power3.inOut' }, T.e); // vue enfant
+    tl.to(cam, { rz: 14, rx: 50, s: 1.05, duration: T.c - T.b, ease: 'sine.inOut' }, T.b);
+    tl.to(cam, { rz: 0, rx: 0, s: 1.1, ty: -12, duration: T.d - T.c, ease: 'power3.inOut' }, T.c);
+    tl.to(cam, { rz: -38, rx: 71, s: 1.22, tx: -340, ty: -5, duration: T.f - T.e, ease: 'power3.inOut' }, T.e);
     tl.to(cam, { rz: -20, rx: 66, s: 1.16, duration: T.g - T.f, ease: 'sine.inOut' }, T.f);
     V.sfx('whoosh', T.c, { soft: 1 }); V.sfx('whoosh', T.e, { soft: 1 });
 
@@ -61,10 +56,8 @@
       shadow.style.opacity = ((.3 + .7 / (1 + cam.drop / 110)) * vis).toFixed(3);
     });
 
-    // texte
     V.reveal('#h3', 22.4, .12); V.reveal('#sub3', 22.95, .1);
     V.unreveal('#h3', 26.7); V.unreveal('#sub3', 26.78);
-    // sélecteur de vues
     tl.fromTo('#modes', { y: 70, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .7, ease: 'back.out(1.6)' }, 22.7);
     var m = [$('#m1'), $('#m2'), $('#m3')];
     function on(i, t) { tl.to(m[i], { backgroundColor: '#16202E', color: '#ffffff', duration: .3 }, t); }
@@ -72,7 +65,6 @@
     on(0, 23.1); off(0, T.c - .1); on(1, T.c - .1); off(1, T.e - .05); on(2, T.e - .05);
     V.sfx('click', T.c - .1); V.sfx('click', T.e - .05);
 
-    // voitures qui roulent sur le tapis
     var cols = ['#E04A3A', '#2F72CC', '#FFC83D'], host = $('#cars3'), cars = [];
     L.paths.slice(0, 3).forEach(function (pts, i) {
       var el = V.mkCarTop(host, cols[i], .85), p = V.makePath(pts, 960, 640), ts = 23.5 + i * .3;
@@ -90,10 +82,8 @@
     });
   });
 
-  /* ================= SCÈNE 4 : commande et livraison ================= */
   V.builders.push(function () {
     var cx = V.cx, cy = V.cy;
-    /* --- 4a : taille et matière --- */
     V.reveal('#h4a', 30.35, .12); V.reveal('#sub4a', 30.85, .1);
     [['#sz1', 30.6], ['#sz2', 30.72], ['#sz3', 30.84]].forEach(function (a, i) {
       tl.fromTo(a[0], { y: 90, scale: .92, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: .6, ease: 'back.out(1.7)' }, a[1]);
@@ -115,7 +105,6 @@
     tl.to(['#sz1', '#sz2', '#sz3', '#mt1', '#mt2', '#tot'], { y: -70, autoAlpha: 0, duration: .36, ease: 'power2.in', stagger: .03 }, 33.9);
     V.unreveal('#h4a', 33.9); V.unreveal('#sub4a', 33.95);
 
-    /* --- 4b : paiement --- */
     V.reveal('#h4b', 34.3, .12); V.reveal('#sub4b', 34.75, .1);
     tl.fromTo('#pay', { x: 1000, rotation: 5, autoAlpha: 0 }, { x: 0, rotation: 0, autoAlpha: 1, duration: .9, ease: 'back.out(1.3)' }, 34.1);
     V.sfx('slide', 34.1);
@@ -149,7 +138,6 @@
     var conf = V.makeConfetti($('#s4'), 70, 7);
     V.proc(function (t) { V.stepConfetti(conf, 1370, 580, t - 37.5, 1.5); });
 
-    /* --- 4c : livraison --- */
     V.unreveal('#h4b', 38.2); V.unreveal('#sub4b', 38.25);
     tl.to('#pay', { y: 90, scale: .9, autoAlpha: 0, duration: .5, ease: 'power2.in' }, 38.3);
     V.reveal('#h4c', 38.6, .12); V.reveal('#sub4c', 39.05, .1);
@@ -160,7 +148,6 @@
     tl.fromTo('#tree4a', { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .55, ease: 'back.out(2.2)' }, 38.7);
     tl.fromTo('#tree4b', { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .55, ease: 'back.out(2.2)' }, 38.8);
     V.sfx('pop', 38.55, { n: 3 }); V.sfx('leaf', 38.7); V.sfx('leaf', 38.8); V.sfx('van', 38.7);
-    // camionnette : arrive de la gauche et freine devant la porte
     var van = $('#van'), parcel = $('#parcel'), VY = 772, VS = 1.5, VX1 = 1080;
     V.proc(function (t) {
       var u = seg(t, 38.7, 40.0), x = lerp(-520, VX1, 1 - Math.pow(1 - u, 2));
@@ -180,7 +167,6 @@
     V.sfx('ding', 40.8);
   });
 
-  /* ================= SCÈNE 5 : final ================= */
   V.builders.push(function () {
     var b = 42.0, cars = V.sideCars($('#cars5'), JSON.parse(JSON.stringify(V.CFG)));
     V.proc(function (t) {
@@ -194,7 +180,6 @@
     V.reveal('#h5', b + .35, .12);
     tl.fromTo('#tilt5', { x: 900, rotation: 9, autoAlpha: 0 }, { x: 0, rotation: 0, autoAlpha: 1, duration: 1.2, ease: 'back.out(1.25)' }, b + .45);
     V.sfx('swish', b + .35); V.sfx('slide', b + .5);
-    // bouton d'appel à l'action
     var cta = $('#cta'), cw = cta.offsetWidth;
     $('#price5').style.left = (120 + cw + 28) + 'px';
     tl.fromTo('#cta', { scale: .6, y: 40, autoAlpha: 0 }, { scale: 1, y: 0, autoAlpha: 1, duration: .6, ease: 'back.out(2)' }, b + 2.0);

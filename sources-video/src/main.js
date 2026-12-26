@@ -1,4 +1,3 @@
-/* Démarrage : polices et images prêtes, puis construction de la timeline. */
 (async function () {
   'use strict';
   var V = window.V;

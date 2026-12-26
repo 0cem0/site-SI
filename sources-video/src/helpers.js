@@ -1,4 +1,3 @@
-/* Outils partagés : maths, easing, trajets, voitures, anneau de transition, confettis */
 (function () {
   'use strict';
   var V = window.V = { W: 1920, H: 1080, FPS: 30, DUR: 49, events: [], procs: [], builders: [] };
@@ -32,7 +31,6 @@
     return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')';
   };
 
-  /* ---------- voiture jouet vue du dessus (avant = côté droit) ---------- */
   V.carTopSVG = function (body) {
     var dk = V.shade(body, -.3), lt = V.shade(body, .28);
     return '<svg viewBox="0 0 100 50" width="100%" height="100%" style="overflow:visible">' +
@@ -46,7 +44,6 @@
       '<circle cx="93.500" cy="12" r="3.600" fill="#FFE98A"/><circle cx="93.500" cy="38" r="3.600" fill="#FFE98A"/>' +
       '<rect x="3" y="9" width="3.500" height="9" rx="1.700" fill="#E04A3A"/><rect x="3" y="32" width="3.500" height="9" rx="1.700" fill="#E04A3A"/></svg>';
   };
-  // crée une voiture : un conteneur « .ct » (positionné par le code) contenant le dessin (animé par GSAP)
   V.mkCarTop = function (host, color, sc) {
     var d = document.createElement('div');
     d.className = 'ct'; d.style.width = (100 * sc) + 'px'; d.style.height = (50 * sc) + 'px';
@@ -55,7 +52,6 @@
     return d;
   };
 
-  /* ---------- trajets (points normalisés 0..1 → pixels du tapis), lissés ---------- */
   V.makePath = function (pts, W, H) {
     var P = pts.map(function (p) { return [p[0] * W, p[1] * H]; }), win = 6;
     var Q = P.map(function (_, i) {
@@ -79,7 +75,6 @@
     return { x: c[0], y: c[1], ang: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI };
   };
 
-  /* ---------- anneau de rond-point (transitions) ---------- */
   V.mkRing = function (svg) {
     var g = document.createElementNS(NS, 'g'), r = {};
     [['a', '#8A8E94'], ['y1', '#FFC83D'], ['y2', '#FFC83D'], ['d', '#FFFFFF']].forEach(function (c) {
@@ -94,7 +89,6 @@
     set(r.a, R, bw); set(r.y1, R - bw / 2 + 4, 8); set(r.y2, R + bw / 2 - 4, 8); set(r.d, R, 7);
   };
 
-  /* ---------- confettis (physique déterministe) ---------- */
   V.makeConfetti = function (host, n, seed) {
     var rnd = V.rng(seed), cols = ['#FFC83D', '#E04A3A', '#2F72CC', '#5DA62E', '#E85C93', '#FFFFFF', '#16202E'], arr = [];
     for (var i = 0; i < n; i++) {

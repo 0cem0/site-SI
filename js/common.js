@@ -1,12 +1,7 @@
-/* ============================================================
-   common.js — Code partagé par toutes les pages
-   (tarifs, mémoire entre les pages, en-tête, pied de page, animations)
-   ============================================================ */
 (function () {
   'use strict';
   var MR = window.MR = window.MR || {};
 
-  /* ---------- Catalogue ---------- */
   MR.SIZES = {
     a: { label: '120 × 80 cm', w: 1.2, h: 0.8, price: 49, sub: 'Idéal pour une chambre' },
     b: { label: '150 × 100 cm', w: 1.5, h: 1.0, price: 69, sub: 'Le plus choisi' },
@@ -17,7 +12,6 @@
     mousse: { label: 'Mousse lavable', price: 10, sub: 'Antidérapant, essuyable' }
   };
 
-  /* ---------- Mémoire entre les pages (navigateur) ---------- */
   var K = { state: 'minirue.state', mat: 'minirue.mat', orig: 'minirue.orig', paths: 'minirue.paths', isSample: 'minirue.isSample', sample: 'minirue.sample', samplePaths: 'minirue.samplePaths' };
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
@@ -42,7 +36,6 @@
     return ok;
   };
 
-  /* Tapis d'exemple (généré une seule fois puis mémorisé) */
   MR.sampleMat = function (onProgress) {
     var img = get(K.sample), p = null;
     try { p = JSON.parse(get(K.samplePaths) || 'null'); } catch (e) {}
@@ -54,7 +47,6 @@
       return { img: d, paths: res.paths };
     });
   };
-  /* Garantit qu'il existe un tapis (sinon prend l'exemple) */
   MR.ensureMat = function (onProgress) {
     var m = MR.getMat();
     if (m.img) return Promise.resolve(m);
@@ -64,7 +56,6 @@
     });
   };
 
-  /* ---------- Petits outils ---------- */
   MR.sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   MR.reduced = function () { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
   MR.countUp = function (el, to, ms) {
@@ -79,7 +70,6 @@
   };
   MR.esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
-  /* ---------- En-tête et pied de page ---------- */
   var LOGO = '<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5DA62E"/><rect x="12" y="0" width="8" height="32" fill="#8A8E94"/><path d="M16 2v28" stroke="#FFC83D" stroke-width="2" stroke-dasharray="4 3"/><rect x="3" y="5" width="7" height="8" rx="1.5" fill="#E04A3A"/><rect x="22" y="19" width="7" height="8" rx="1.5" fill="#2F72CC"/></svg>';
 
   function mountChrome() {
@@ -113,7 +103,6 @@
     }
   }
 
-  /* ---------- Apparition au défilement ---------- */
   function setupReveal() {
     var els = document.querySelectorAll('[data-reveal]');
     if (!('IntersectionObserver' in window) || MR.reduced()) { els.forEach(function (e) { e.classList.add('in'); }); return; }
@@ -123,7 +112,6 @@
     els.forEach(function (e) { io.observe(e); });
   }
 
-  /* ---------- Titre animé mot par mot ---------- */
   MR.splitWords = function (el) {
     if (!el || MR.reduced()) return;
     var words = el.textContent.trim().split(/\s+/);

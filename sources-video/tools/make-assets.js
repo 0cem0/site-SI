@@ -1,10 +1,8 @@
-// Génère, avec le VRAI moteur du site, tous les visuels de la vidéo :
-// carte, reconnaissance, tapis, tapis sans maisons/arbres, sprites de maisons et d'arbres, trajets des voitures.
 const { createCanvas } = require('@napi-rs/canvas');
 const fs = require('fs');
 const path = require('path');
 
-const SITE = process.env.SITE || '/home/claude/work/minirue/js/';
+const SITE = process.env.SITE || path.join(__dirname, '..', '..', 'js') + path.sep;
 const OUT = path.join(__dirname, '..', 'assets');
 const SPR = path.join(OUT, 'sprites');
 fs.mkdirSync(SPR, { recursive: true });
@@ -15,7 +13,6 @@ require(SITE + 'matgen.js');
 
 const save = (cv, file) => fs.writeFileSync(path.join(OUT, file), cv.toBuffer('image/png'));
 
-// rogne un sprite à sa zone opaque
 function trim(cv) {
   const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -40,13 +37,11 @@ function trim(cv) {
   });
   save(res.canvas, 'mat.png');
   save(res.layers.base, 'mat_base.png');
-  // reconnaissance : agrandie en douceur pour une jolie lecture à l'écran
   const cls = createCanvas(1500, 1000), cx = cls.getContext('2d');
   cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
   cx.drawImage(res.classCanvas, 0, 0, 1500, 1000);
   save(cls, 'classes.png');
 
-  // sprites : on dessine chaque élément avec la fonction du moteur, sur un canevas transparent local
   const M = 40;
   const layout = { W: 1500, H: 1000, houses: [], trees: [], paths: res.paths, stats: res.stats };
   res.layers.houses.forEach((h, i) => {
